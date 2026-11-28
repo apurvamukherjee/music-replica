@@ -1,10 +1,10 @@
 import { parseArgs } from "node:util";
 import { setTimeout as sleep } from "node:timers/promises";
 
-export type Track = { title: string; artist: string };
-export type Song = { name: string; artist: string; url: string };
+export type Track = { title: string; artist: string; art?: string };
+export type Song = { name: string; artist: string; url: string; album?: string; year?: string; art?: string };
 export type Status = "match" | "check" | "search";
-export type Result = Track & { status: Status; url: string };
+export type Result = Track & { status: Status; url: string; match?: Song };
 type Obj = Record<string, unknown>;
 
 export class HttpError extends Error {
@@ -25,7 +25,16 @@ const dig = (o: unknown, ...path: string[]): unknown =>
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
 export type Source = "youtube" | "spotify";
-export type Playlist = { title: string; tracks: Track[]; note?: string };
+export type Playlist = { title: string; tracks: Track[]; note?: string; cover?: string };
+
+// Smallest thumbnail at least `min` px wide, else the largest available.
+function thumb(node: unknown, min: number): string | undefined {
+  const list = findKey(node, "thumbnails");
+  if (!Array.isArray(list) || !list.length) return undefined;
+  const pick = list.find((t) => Number(dig(t, "width")) >= min) ?? list.at(-1);
+  // YT Music song art comes as 60px googleusercontent URLs whose size is set in the URL.
+  return str(dig(pick, "url")).replace(/=w\d+-h\d+/, `=w${min}-h${min}`) || undefined;
+}
 
 export function parsePlaylist(input: string): { source: Source; id: string } {
   const spotify = /spotify(?:\.com\/(?:[\w-]+\/)*playlist\/|:playlist:)([A-Za-z0-9]+)/.exec(input);
@@ -55,7 +64,7 @@ function toTrack(item: Obj): Track | null {
   const title = runs(0).map((r) => str(dig(r, "text"))).join("");
   // First run only: multi-artist tracks are "A", " & ", "B" and the lead artist searches best.
   const artist = str(dig(runs(1)[0], "text")).replace(/ - Topic$/, "");
-  return title ? { title, artist } : null;
+  return title ? { title, artist, art: thumb(dig(item, "thumbnail"), 120) } : null;
 }
 
 // Response shapes differ between first page and continuations, so walk instead of hardcoding paths.
@@ -92,8 +101,9 @@ async function fetchYouTubePlaylist(id: string): Promise<Playlist> {
   collect(first, tracks, tokens);
   for (let t = tokens.pop(); t; t = tokens.pop()) collect(await browse({ continuation: t }), tracks, tokens);
   if (!tracks.length) throw new Error("No songs found. Check the link is a public playlist.");
-  const title = str(dig(findKey(first, "musicResponsiveHeaderRenderer"), "title", "runs", "0", "text"));
-  return { title: title || "Untitled playlist", tracks };
+  const header = findKey(first, "musicResponsiveHeaderRenderer");
+  const title = str(dig(header, "title", "runs", "0", "text"));
+  return { title: title || "Untitled playlist", tracks, cover: thumb(dig(header, "thumbnail"), 400) };
 }
 
 // The official API won't list songs of playlists you don't own (Feb 2026), so read the public embed widget.
@@ -117,6 +127,7 @@ async function fetchSpotifyPlaylist(id: string): Promise<Playlist> {
   return {
     title: str(dig(entity, "name")) || "Untitled playlist",
     tracks,
+    cover: str(dig(entity, "coverArt", "sources", "0", "url")) || undefined,
     note: list.length >= SPOTIFY_EMBED_CAP ? "Spotify only shares the first 100 songs of a playlist, so this list may be cut short." : undefined,
   };
 }
@@ -142,9 +153,16 @@ export async function fetchPlaylist({ source, id }: { source: Source; id: string
 
 function toSong(r: unknown): Song[] {
   const name = dig(r, "trackName"), artist = dig(r, "artistName"), url = dig(r, "trackViewUrl");
-  return dig(r, "kind") === "song" && typeof name === "string" && typeof artist === "string" && typeof url === "string"
-    ? [{ name, artist, url }]
-    : [];
+  if (dig(r, "kind") !== "song" || typeof name !== "string" || typeof artist !== "string" || typeof url !== "string") return [];
+  return [{
+    name,
+    artist,
+    url: url.replace(/&uo=\d+$/, ""),
+    album: str(dig(r, "collectionName")) || undefined,
+    year: str(dig(r, "releaseDate")).slice(0, 4) || undefined,
+    // artworkUrl100 sizes are set in the path; 160px covers 2x displays at 80px.
+    art: str(dig(r, "artworkUrl100")).replace(/\/100x100bb\./, "/160x160bb.") || undefined,
+  }];
 }
 
 // iTunes allows ~20 req/min and bursting past it gets the IP blocked for minutes,
@@ -230,7 +248,7 @@ export async function convert(original: Track, country: string): Promise<Result>
   }
   const hit = pickBest(track, songs);
   if (!hit) return fallback;
-  return { ...original, status: hit.sure ? "match" : "check", url: hit.song.url.replace(/&uo=\d+$/, "") };
+  return { ...original, status: hit.sure ? "match" : "check", url: hit.song.url, match: hit.song };
 }
 
 if (import.meta.main) {

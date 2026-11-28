@@ -25,15 +25,15 @@ npm install   # dev tools only (typecheck); the app has no runtime dependencies
 npm start
 ```
 
-Open http://localhost:4170, paste a playlist link, pick your Apple Music country and press **Convert**. Songs appear as they're matched.
+Open http://localhost:4170, paste a playlist link, pick your Apple Music country and press **Convert**. The playlist's songs are listed on the left straight away; the Apple Music match (artwork, album, year) fills in on the right as each one is found.
 
-Each song gets a status:
+The square between the two columns shows each song's status:
 
-| Status | Meaning |
+| Square | Meaning |
 | --- | --- |
-| Match | Title and artist both matched. |
-| Check | Best guess. Open it and make sure it's the right song. |
-| Search | Nothing matched. The link opens an Apple Music search instead. |
+| Green | Title and artist both matched. |
+| Amber, marked "Check" | Best guess. Make sure it's the right song before adding. |
+| Red outline | Nothing matched. The **Search** button opens an Apple Music search instead. |
 
 Keyboard:
 
@@ -43,7 +43,7 @@ Keyboard:
 | J / K or ↓ / ↑ | Move |
 | X | Toggle added |
 
-Your added songs are saved in the browser for each playlist, so you can close the tab and pick up later. Use **Not added** to see what's left and **Needs a look** to review uncertain matches.
+**Open next** does the same as ↵ for the next song you haven't added. Your added songs are saved in the browser for each playlist, so you can close the tab and pick up later. Use **To add** to see what's left and **To review** to check uncertain matches.
 
 To use a different port: `PORT=8080 npm start`.
 

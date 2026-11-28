@@ -7,193 +7,297 @@
 <style>
   :root {
     color-scheme: dark;
-    --bg: #0f0f10;
-    --panel: #17171a;
-    --line: #242428;
-    --line-strong: #37373d;
-    --text: #ebe9e5;
-    --muted: #8d8b87;
-    --faint: #57565a;
-    --amber: #d6a14a;
-    --red: #cf5f4a;
+    --bg: #111113;
+    --raised: #19191c;
+    --line: #26262b;
+    --line-2: #3a3a42;
+    --text: #edece9;
+    --text-2: #a3a2a4;
+    --text-3: #67666c;
+    --match: #86b89a;
+    --check: #d8a54a;
+    --miss: #d46a52;
     --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
     --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
     --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    --bar: 52px;
   }
   *, *::before, *::after { box-sizing: border-box; border-radius: 0; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; }
   body {
     background: var(--bg);
     color: var(--text);
     font: 13px/1.45 var(--sans);
     -webkit-font-smoothing: antialiased;
-    padding-bottom: 56px;
+    padding-bottom: 48px;
   }
   button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
   :focus-visible { outline: 1px solid var(--text); outline-offset: -1px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  .bar {
-    display: flex; justify-content: space-between; align-items: center;
-    height: 44px; padding: 0 24px; border-bottom: 1px solid var(--line);
+  /* Toolbar — the link field moves up here once a playlist is loaded, like Safari's address bar. */
+  .toolbar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; gap: 20px;
+    height: var(--bar); padding: 0 20px;
+    border-bottom: 1px solid var(--line);
+    background: rgb(17 17 19 / 0.82);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
   }
-  .mark { font-weight: 600; letter-spacing: 0.01em; }
-  .tag { font: 11px var(--mono); color: var(--faint); }
+  .mark { font-weight: 600; letter-spacing: 0.01em; display: flex; align-items: center; gap: 8px; }
+  .mark i { display: flex; align-items: center; width: 22px; }
+  .mark i::before, .mark i::after { content: ""; width: 6px; height: 6px; }
+  .mark i::before { background: var(--text); }
+  .mark i::after { border: 1px solid var(--text); margin-left: auto; }
+  .mark i { background: linear-gradient(var(--text-3), var(--text-3)) center / 100% 1px no-repeat; }
+  .slot { flex: 1; display: flex; justify-content: center; min-width: 0; }
+  .tag { font: 11px var(--mono); color: var(--text-3); white-space: nowrap; }
 
-  main { max-width: 920px; margin: 0 auto; padding: 56px 24px 24px; }
-
-  h1 {
-    font: 600 30px/1.15 var(--display);
-    letter-spacing: -0.022em;
-    margin: 0 0 8px;
+  /* Link entry */
+  .entry {
+    --h: 52px;
+    display: flex; width: 100%;
+    border: 1px solid var(--line-2);
+    background: var(--raised);
   }
-  .lede { color: var(--muted); font-size: 14px; margin: 0 0 28px; max-width: 52ch; }
-
-  form {
-    display: grid; grid-template-columns: 1fr 84px auto;
-    border: 1px solid var(--line-strong);
-    background: var(--panel);
+  .entry:focus-within { border-color: var(--text-3); }
+  .entry input, .entry select, .entry button { height: var(--h); border: 0; background: transparent; }
+  .entry input { flex: 1; min-width: 0; padding: 0 16px; }
+  .entry input:focus-visible { outline: none; }
+  .entry input::placeholder { color: var(--text-3); }
+  .entry select {
+    appearance: none; padding: 0 30px 0 14px;
+    border-left: 1px solid var(--line-2);
+    font: 12px var(--mono); text-transform: uppercase;
+    background: linear-gradient(45deg, transparent 50%, var(--text-2) 50%) right 16px center / 4px 4px no-repeat,
+                linear-gradient(-45deg, transparent 50%, var(--text-2) 50%) right 12px center / 4px 4px no-repeat;
   }
-  form input, form select, form button { height: 42px; border: 0; background: transparent; }
-  form input { padding: 0 14px; min-width: 0; }
-  form input::placeholder { color: var(--faint); }
-  form select {
-    appearance: none; padding: 0 28px 0 14px; cursor: pointer;
-    border-left: 1px solid var(--line-strong);
-    font-family: var(--mono); font-size: 12px; text-transform: uppercase;
-    background: linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 16px top 19px / 4px 4px no-repeat,
-                linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 12px top 19px / 4px 4px no-repeat;
-  }
-  form button {
-    padding: 0 22px; cursor: pointer; font-weight: 600;
-    background: var(--text); color: var(--bg);
-  }
-  form button:hover { background: #fff; }
-  form button[data-running] { background: transparent; color: var(--text); border-left: 1px solid var(--line-strong); }
-  .hint { color: var(--faint); font-size: 12px; margin: 10px 0 0; }
-  .error { color: var(--red); font-size: 12px; margin: 10px 0 0; }
+  .entry button { padding: 0 24px; font-weight: 600; background: var(--text); color: var(--bg); }
+  .entry button:hover { background: #fff; }
+  .entry button[data-running] { background: transparent; color: var(--text); border-left: 1px solid var(--line-2); }
+  .toolbar .entry { --h: 32px; max-width: 640px; font-size: 12px; }
+  .toolbar .entry input { padding: 0 12px; }
+  .toolbar .entry button { padding: 0 16px; }
 
-  #result { margin-top: 48px; }
-  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
-  h2 { font: 600 18px/1.2 var(--display); letter-spacing: -0.012em; margin: 0; overflow-wrap: anywhere; }
-  .added { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
-  .added b { color: var(--text); font-weight: 500; }
-
-  .progress { height: 2px; background: var(--line); margin: 14px 0 10px; }
-  .progress i { display: block; height: 100%; width: 0; background: var(--text); transition: width 300ms linear; }
-  .status { font: 11px var(--mono); color: var(--muted); }
-
-  .filters { display: flex; margin: 24px 0 0; border: 1px solid var(--line); width: fit-content; }
-  .filters button {
-    height: 30px; padding: 0 14px; border: 0; background: transparent; cursor: pointer; color: var(--muted);
+  /* Empty state */
+  .hero { max-width: 760px; margin: 0 auto; padding: 15vh 24px 64px; }
+  .hero h1 { font: 600 46px/1.04 var(--display); letter-spacing: -0.032em; margin: 0 0 16px; }
+  .hero .lede { font-size: 15px; color: var(--text-2); max-width: 48ch; margin: 0 0 36px; }
+  .hint { font-size: 12px; color: var(--text-3); margin: 12px 0 0; }
+  .hint.error, .note.error { color: var(--miss); }
+  .route {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
+    margin-top: 64px; font: 11px var(--mono); color: var(--text-3);
   }
+  .route span { display: flex; align-items: center; gap: 10px; }
+  .route span::before { content: ""; width: 7px; height: 7px; border: 1px solid var(--text-3); }
+  .route span:last-child::before { background: var(--text-2); border-color: var(--text-2); }
+  .route hr { border: 0; height: 1px; background: var(--line-2); margin: 0; }
+
+  /* Playlist */
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  .phead {
+    display: grid; grid-template-columns: 136px minmax(0, 1fr) auto; gap: 28px; align-items: end;
+    padding: 40px 0 28px;
+  }
+  .cover { width: 136px; height: 136px; }
+  .kicker { font-size: 12px; color: var(--text-3); margin: 0 0 6px; }
+  h2 { font: 600 32px/1.1 var(--display); letter-spacing: -0.022em; margin: 0 0 10px; overflow-wrap: anywhere; }
+  .note { font-size: 12px; color: var(--text-2); margin: 0; min-height: 1.45em; }
+  .tally { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+  .count { text-align: right; }
+  .count b { display: block; font: 600 40px/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .count span { font: 11px var(--mono); color: var(--text-3); }
+  .next {
+    display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 14px 0 16px; border: 0;
+    background: var(--text); color: var(--bg); font-weight: 600; white-space: nowrap;
+  }
+  .next:hover { background: #fff; }
+  .next kbd { font: 11px var(--mono); border: 1px solid rgb(17 17 19 / 0.25); padding: 0 5px; }
+
+  .progress { height: 2px; background: var(--line); }
+  .progress i { display: block; height: 100%; width: 0; background: var(--text); transition: width 400ms linear; }
+  .bar2 { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0 18px; flex-wrap: wrap; }
+  .status { font: 11px var(--mono); color: var(--text-2); }
+
+  .filters { display: flex; border: 1px solid var(--line); }
+  .filters button { height: 30px; padding: 0 14px; border: 0; background: transparent; color: var(--text-2); }
   .filters button + button { border-left: 1px solid var(--line); }
-  .filters button[aria-pressed="true"] { background: var(--panel); color: var(--text); }
-  .filters span { font-family: var(--mono); font-size: 11px; margin-left: 6px; color: var(--faint); }
+  .filters button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
+  .filters span { font: 11px var(--mono); margin-left: 6px; color: var(--text-3); }
 
-  ol { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
-  .row {
-    display: grid; grid-template-columns: 16px 36px 1fr 64px 56px; align-items: center; gap: 14px;
-    min-height: 54px; padding: 0 12px; border-bottom: 1px solid var(--line);
-    animation: in 160ms ease-out;
+  /* Rows: source on the left, Apple Music on the right, joined by the seam. */
+  .grid {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 36px minmax(0, 1fr) 132px;
+    align-items: center;
   }
-  .row:hover { background: var(--panel); }
-  .row[aria-current="true"] { background: var(--panel); box-shadow: inset 2px 0 0 var(--text); }
-  @keyframes in { from { opacity: 0; } }
+  .cols {
+    position: sticky; top: var(--bar); z-index: 2;
+    height: 34px; background: var(--bg);
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    font: 11px var(--mono); color: var(--text-3);
+  }
+  .cols .seam { height: 100%; }
+  .cols span:first-child { grid-column: 2; }
+  .cols span:last-child { grid-column: 4; }
 
-  .tick {
-    width: 14px; height: 14px; padding: 0; cursor: pointer;
-    border: 1px solid var(--line-strong); background: transparent; position: relative;
-  }
-  .row.done .tick { background: var(--text); border-color: var(--text); }
-  .row.done .tick::after {
-    content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px;
-    border: solid var(--bg); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
-  }
-  .n { font: 11px var(--mono); color: var(--faint); }
-  .meta { display: flex; flex-direction: column; min-width: 0; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  .row { min-height: 70px; border-bottom: 1px solid var(--line); }
+  .row:hover { background: rgb(255 255 255 / 0.02); }
+  .row[aria-current="true"] { background: var(--raised); box-shadow: inset 2px 0 0 var(--text); }
+  .n { font: 11px var(--mono); color: var(--text-3); padding-left: 12px; }
+  .cell { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: center; padding-right: 16px; }
+  .art { width: 44px; height: 44px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+  .cover.art { width: 136px; height: 136px; }
+  .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .art img:not([src]) { display: none; }
+  .txt { display: flex; flex-direction: column; min-width: 0; }
+  .line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .t, .a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .t { font-weight: 500; }
-  .a { color: var(--muted); font-size: 12px; }
-  .row.done .t { color: var(--faint); }
-  .row.done .a { color: var(--faint); }
+  .a { font-size: 12px; color: var(--text-2); }
+  .flag { display: none; font: 10px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--check); flex: none; }
+  .row[data-status="check"] .flag { display: inline; }
+  .dst .t { color: var(--text-3); font-weight: 400; }
+  .row[data-status] .dst .t { color: var(--text); font-weight: 500; }
+  .row[data-status="search"] .dst .t { color: var(--text-2); font-weight: 400; }
+  .row.is-matching .dst .t { color: var(--text-2); }
 
-  .st { font: 11px var(--mono); color: var(--faint); }
-  .row[data-status="check"] .st { color: var(--amber); }
-  .row[data-status="search"] .st { color: var(--red); }
-  .open { color: var(--text); text-decoration: none; text-align: right; font-size: 12px; }
-  .open:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .seam { position: relative; align-self: stretch; }
+  .seam::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--line-2); }
+  .node {
+    position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; transform: translate(-50%, -50%);
+    background: var(--bg); border: 1px solid var(--line-2);
+    transition: background-color 240ms, border-color 240ms;
+  }
+  .row[data-status="match"] .node { background: var(--match); border-color: var(--match); }
+  .row[data-status="check"] .node { background: var(--check); border-color: var(--check); }
+  .row[data-status="search"] .node { border: 1.5px solid var(--miss); }
+  .row.is-matching .node { border-color: var(--text-2); animation: pulse 900ms ease-in-out infinite alternate; }
+  @keyframes pulse { to { border-color: var(--line-2); } }
+
+  .act { display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding-right: 12px; }
+  /* Nothing to open or add until matched; visibility keeps the column aligned and drops it from tab order. */
+  .row:not([data-status]) .act { visibility: hidden; }
+  .tick { width: 16px; height: 16px; padding: 0; border: 1px solid var(--line-2); background: transparent; position: relative; flex: none; }
+  .tick:hover { border-color: var(--text-2); }
+  .row.done .tick { background: var(--text); border-color: var(--text); }
+  .row.done .tick::after {
+    content: ""; position: absolute; left: 5px; top: 1.5px; width: 4px; height: 8px;
+    border: solid var(--bg); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+  }
+  .open {
+    display: inline-flex; align-items: center; height: 28px; padding: 0 12px; min-width: 64px; justify-content: center;
+    border: 1px solid var(--line-2); color: var(--text); text-decoration: none; font-size: 12px;
+  }
+  .open:hover { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .row.done .cell, .row.done .n { opacity: 0.38; }
 
   ol[data-filter="review"] .row:not([data-status="check"], [data-status="search"]) { display: none; }
   ol[data-filter="todo"] .row.done { display: none; }
 
   .keys {
-    position: fixed; inset: auto 0 0 0; height: 40px;
-    display: flex; align-items: center; justify-content: center; gap: 22px;
+    position: fixed; inset: auto 0 0 0; height: 40px; z-index: 4;
+    display: flex; align-items: center; justify-content: center; gap: 24px;
     border-top: 1px solid var(--line);
-    background: rgb(15 15 16 / 0.82); backdrop-filter: blur(16px) saturate(140%);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
-    font: 11px var(--mono); color: var(--faint);
+    background: rgb(17 17 19 / 0.82);
+    backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%);
+    font: 11px var(--mono); color: var(--text-3);
   }
-  .keys[hidden] { display: none; }
-  kbd {
-    font: inherit; color: var(--muted); border: 1px solid var(--line-strong);
-    padding: 1px 5px; margin-right: 6px;
-  }
+  kbd { font: inherit; color: var(--text-2); border: 1px solid var(--line-2); padding: 1px 5px; margin-right: 6px; }
 
-  @media (max-width: 640px) {
-    .bar { padding: 0 16px; }
-    main { padding: 32px 16px 16px; }
-    h1 { font-size: 24px; }
-    form { grid-template-columns: 1fr 72px; }
-    form button { grid-column: 1 / -1; border-top: 1px solid var(--line-strong); }
-    .row { grid-template-columns: 16px 1fr 48px; padding: 8px 4px; }
-    .n, .st { display: none; }
+  @media (max-width: 760px) {
+    .toolbar { flex-wrap: wrap; height: auto; padding: 10px 16px; gap: 10px; }
+    .slot { order: 3; flex-basis: 100%; }
+    .toolbar .entry { max-width: none; }
+    .hero { padding: 40px 16px 48px; }
+    .hero h1 { font-size: 32px; }
+    .hero .entry { flex-wrap: wrap; }
+    .hero .entry input { flex-basis: 100%; border-bottom: 1px solid var(--line-2); }
+    .hero .entry select { border-left: 0; flex: 0 0 96px; }
+    .hero .entry button { flex: 1; }
+    .route { margin-top: 40px; }
+    .wrap { padding: 0 16px; }
+    .phead { grid-template-columns: 76px minmax(0, 1fr); gap: 16px; padding: 24px 0 20px; align-items: center; }
+    .cover.art { width: 76px; height: 76px; }
+    h2 { font-size: 22px; margin-bottom: 4px; }
+    .tally { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+    .count { text-align: left; }
+    .count b { font-size: 28px; }
+    .cols, .n, .seam, .src .art { display: none; }
+    .row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "src act" "dst act";
+      row-gap: 6px; padding: 10px 8px;
+    }
+    .src { grid-area: src; display: block; padding: 0; }
+    .src .txt { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: var(--text-3); }
+    .src .t, .src .a { display: inline; font-weight: 400; font-size: inherit; color: inherit; }
+    .src .a::before { content: " — "; }
+    .dst { grid-area: dst; padding: 0; }
+    .act { grid-area: act; padding-right: 0; gap: 12px; }
     .keys { display: none; }
     body { padding-bottom: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .row { animation: none; }
-    .progress i { transition: none; }
+    .node, .progress i { transition: none; }
+    .row.is-matching .node { animation: none; }
   }
 </style>
 </head>
 <body>
-<header class="bar">
-  <span class="mark">Replica</span>
-  <span class="tag">runs locally · no sign-in</span>
+<header class="toolbar">
+  <span class="mark"><i aria-hidden="true"></i>Replica</span>
+  <div class="slot" id="slot"></div>
+  <span class="tag">Runs locally · no sign-in</span>
 </header>
 
-<main>
+<section class="hero" id="hero">
   <h1>Move a playlist to Apple Music</h1>
-  <p class="lede">Paste a public YouTube or Spotify playlist link. You get one Apple Music link per song. Open it, add it, move to the next.</p>
-
-  <form id="form">
-    <input id="url" type="text" required placeholder="youtube.com/playlist?list=…  or  open.spotify.com/playlist/…" aria-label="Playlist link" autocomplete="off" spellcheck="false">
-    <select id="country" aria-label="Apple Music storefront">
+  <p class="lede">Paste a public YouTube or Spotify playlist. Each song is matched on Apple Music, so adding it takes one click.</p>
+  <form class="entry" id="form">
+    <input id="url" type="text" required placeholder="Paste a playlist link" aria-label="Playlist link" autocomplete="off" spellcheck="false">
+    <select id="country" aria-label="Apple Music country">
       <option>us</option><option>gb</option><option>in</option><option>ca</option><option>au</option>
       <option>de</option><option>fr</option><option>es</option><option>it</option><option>jp</option>
       <option>br</option><option>mx</option><option>nl</option><option>se</option><option>sg</option>
     </select>
     <button id="go" type="submit">Convert</button>
   </form>
-  <p class="hint" id="hint">Matching takes about 5 seconds per song. Results appear as they're found.</p>
+  <p class="hint" id="hint">Links from youtube.com, music.youtube.com and open.spotify.com work. Public playlists only.</p>
+  <div class="route" aria-hidden="true"><span>YouTube · YouTube Music · Spotify</span><hr><span>Apple Music</span></div>
+</section>
 
-  <section id="result" hidden>
-    <div class="head">
-      <h2 id="title"></h2>
-      <span class="added">Added <b id="doneCount">0</b> / <span id="total">0</span></span>
+<main id="result" hidden>
+  <div class="wrap">
+    <div class="phead">
+      <div class="art cover" id="cover"><img alt="" referrerpolicy="no-referrer"></div>
+      <div>
+        <p class="kicker" id="kicker"></p>
+        <h2 id="title"></h2>
+        <p class="note" id="note"></p>
+      </div>
+      <div class="tally">
+        <div class="count"><b id="tally">0</b><span id="of"></span></div>
+        <button class="next" id="next" type="button">Open next <kbd>↵</kbd></button>
+      </div>
     </div>
     <div class="progress"><i id="bar"></i></div>
-    <div class="status" id="status"></div>
-
-    <div class="filters" role="group" aria-label="Filter songs">
-      <button type="button" data-f="all" aria-pressed="true">All<span id="cAll">0</span></button>
-      <button type="button" data-f="review" aria-pressed="false">Needs a look<span id="cReview">0</span></button>
-      <button type="button" data-f="todo" aria-pressed="false">Not added<span id="cTodo">0</span></button>
+    <div class="bar2">
+      <span class="status" id="status"></span>
+      <div class="filters" role="group" aria-label="Filter songs">
+        <button type="button" data-f="all" aria-pressed="true">All<span id="cAll">0</span></button>
+        <button type="button" data-f="review" aria-pressed="false">To review<span id="cReview">0</span></button>
+        <button type="button" data-f="todo" aria-pressed="false">To add<span id="cTodo">0</span></button>
+      </div>
     </div>
-
+    <div class="grid cols" aria-hidden="true"><span id="from">From YouTube</span><div class="seam"></div><span>To Apple Music</span></div>
     <ol id="list" data-filter="all"></ol>
-  </section>
+  </div>
 </main>
 
 <footer class="keys" id="keys" aria-hidden="true" hidden>
@@ -203,21 +307,31 @@
 </footer>
 
 <template id="row">
-  <li class="row">
-    <button class="tick" type="button" aria-label="Mark as added"></button>
+  <li class="row grid">
     <span class="n"></span>
-    <span class="meta"><span class="t"></span><span class="a"></span></span>
-    <span class="st"></span>
-    <a class="open" target="_blank" rel="noopener">Open</a>
+    <div class="cell src">
+      <div class="art"><img alt="" loading="lazy" referrerpolicy="no-referrer"></div>
+      <div class="txt"><span class="t"></span><span class="a"></span></div>
+    </div>
+    <div class="seam" aria-hidden="true"><i class="node"></i></div>
+    <div class="cell dst">
+      <div class="art"><img alt="" loading="lazy" referrerpolicy="no-referrer"></div>
+      <div class="txt"><span class="line"><span class="t">Waiting</span><span class="flag">Check</span></span><span class="a"></span></div>
+    </div>
+    <div class="act">
+      <span class="sr"></span>
+      <button class="tick" type="button" aria-label="Mark as added"></button>
+      <a class="open" target="_blank" rel="noopener">Open</a>
+    </div>
   </li>
 </template>
 
 <script type="module">
 const $ = (id) => document.getElementById(id);
-const LABEL = { match: "Match", check: "Check", search: "Search" };
-const SECONDS_PER_SONG = 4.5;
+const LABEL = { match: "Matched", check: "Check this match", search: "Not found" };
+const SOURCE = { youtube: ["YouTube playlist", "From YouTube"], spotify: ["Spotify playlist", "From Spotify"] };
 
-const s = { id: "", total: 0, rows: [], done: new Set(), cursor: -1, ctrl: null };
+const s = { id: "", total: 0, sps: 4.5, rows: [], done: new Set(), cursor: -1, ctrl: null };
 
 const region = navigator.language.split("-")[1]?.toLowerCase();
 if (region && [...$("country").options].some((o) => o.value === region)) $("country").value = region;
@@ -225,26 +339,32 @@ if (region && [...$("country").options].some((o) => o.value === region)) $("coun
 const saveDone = () => localStorage.setItem(`done:${s.id}`, JSON.stringify([...s.done]));
 const loadDone = () => new Set(JSON.parse(localStorage.getItem(`done:${s.id}`) ?? "[]"));
 
-function counts() {
-  const found = s.rows.length;
-  const review = s.rows.filter((r) => r.status !== "match").length;
-  $("doneCount").textContent = s.done.size;
-  $("cAll").textContent = found;
-  $("cReview").textContent = review;
-  $("cTodo").textContent = found - [...s.done].filter((i) => i < found).length;
-  $("bar").style.width = `${s.total ? (found / s.total) * 100 : 0}%`;
-  return { found, review };
+function setArt(box, url) {
+  const img = box.querySelector("img");
+  url ? (img.src = url) : img.removeAttribute("src");
 }
 
-function setStatus(finished) {
-  const { found, review } = counts();
-  if (finished) {
-    const missing = s.rows.filter((r) => r.status === "search").length;
-    $("status").textContent = `${found} songs · ${found - review} matched · ${review - missing} to check · ${missing} not found`;
+function counts() {
+  const filled = s.rows.filter((r) => r.status);
+  const review = filled.filter((r) => r.status !== "match").length;
+  const added = [...s.done].filter((i) => i < s.total).length;
+  $("tally").textContent = added;
+  $("cAll").textContent = s.total;
+  $("cReview").textContent = review;
+  $("cTodo").textContent = s.total - added;
+  $("bar").style.width = `${s.total ? (filled.length / s.total) * 100 : 0}%`;
+  return { found: filled.length, review, missing: filled.filter((r) => r.status === "search").length };
+}
+
+function setStatus(state) {
+  const { found, review, missing } = counts();
+  if (state === "running") {
+    const mins = Math.max(1, Math.ceil(((s.total - found) * s.sps) / 60));
+    $("status").textContent = `Matching ${found} of ${s.total} · about ${mins} min left`;
     return;
   }
-  const mins = Math.ceil(((s.total - found) * SECONDS_PER_SONG) / 60);
-  $("status").textContent = `Matching ${found} of ${s.total} · about ${mins} min left`;
+  const summary = `${found - review} matched · ${review - missing} to check · ${missing} not found`;
+  $("status").textContent = state === "stopped" ? `Stopped at ${found} of ${s.total} · ${summary}` : `${s.total} songs · ${summary}`;
 }
 
 function setDone(i, on) {
@@ -254,26 +374,51 @@ function setDone(i, on) {
   counts();
 }
 
-function addRow(r) {
+function buildRow(t, i) {
   const el = $("row").content.firstElementChild.cloneNode(true);
-  el.dataset.status = r.status;
-  el.dataset.i = r.i;
-  el.querySelector(".n").textContent = String(r.i + 1).padStart(3, "0");
-  el.querySelector(".t").textContent = r.title;
-  el.querySelector(".a").textContent = r.artist;
-  el.querySelector(".st").textContent = LABEL[r.status];
-  const a = el.querySelector(".open");
-  a.href = r.url;
-  a.addEventListener("click", () => { setDone(r.i, true); moveTo(r.i); });
-  el.querySelector(".tick").addEventListener("click", () => setDone(r.i, !s.done.has(r.i)));
-  if (s.done.has(r.i)) el.classList.add("done");
-  s.rows[r.i] = { ...r, el };
-  $("list").append(el);
+  el.querySelector(".n").textContent = String(i + 1).padStart(3, "0");
+  setArt(el.querySelector(".src .art"), t.art);
+  el.querySelector(".src .t").textContent = t.title;
+  el.querySelector(".src .a").textContent = t.artist;
+  el.querySelector(".tick").addEventListener("click", () => setDone(i, !s.done.has(i)));
+  el.querySelector(".open").addEventListener("click", () => { setDone(i, true); moveTo(i); });
+  el.addEventListener("click", (e) => { if (!e.target.closest("button, a")) moveTo(i); });
+  el.classList.toggle("done", s.done.has(i));
+  return { i, el };
 }
 
-function visible() {
-  return s.rows.filter((r) => r.el.offsetParent !== null);
+function markMatching(i) {
+  document.querySelector(".row.is-matching")?.classList.remove("is-matching");
+  const el = s.rows[i]?.el;
+  if (!el) return;
+  el.classList.add("is-matching");
+  el.querySelector(".dst .t").textContent = "Matching…";
 }
+
+function fillRow(m) {
+  const r = s.rows[m.i];
+  if (!r) return;
+  Object.assign(r, { status: m.status, url: m.url });
+  const { el } = r;
+  el.dataset.status = m.status;
+  el.querySelector(".sr").textContent = LABEL[m.status];
+  el.querySelector(".node").title = LABEL[m.status];
+  const dst = el.querySelector(".dst");
+  if (m.match) {
+    setArt(dst.querySelector(".art"), m.match.art);
+    dst.querySelector(".t").textContent = m.match.name;
+    dst.querySelector(".a").textContent = [m.match.artist, m.match.album, m.match.year].filter(Boolean).join(" · ");
+  } else {
+    dst.querySelector(".t").textContent = "Not found on Apple Music";
+    dst.querySelector(".a").textContent = "Search for it instead";
+  }
+  const a = el.querySelector(".open");
+  a.href = m.url;
+  a.textContent = m.match ? "Open" : "Search";
+  markMatching(m.i + 1);
+}
+
+const visible = () => s.rows.filter((r) => r.el.offsetParent !== null);
 
 function moveTo(i) {
   s.rows[s.cursor]?.el.removeAttribute("aria-current");
@@ -292,27 +437,35 @@ function step(dir) {
   moveTo(v[next].i);
 }
 
-function openCurrent() {
-  if (s.cursor === -1) return step(1);
-  const r = s.rows[s.cursor];
+// Next openable, not-yet-added row after `from`, wrapping to the top.
+function nextCandidate(from) {
+  const v = visible().filter((r) => r.url);
+  const at = v.findIndex((r) => r.i === from);
+  return v.slice(at + 1).find((r) => !s.done.has(r.i)) ?? v.find((r) => !s.done.has(r.i));
+}
+
+function openCurrent(skipAdded) {
+  let r = s.rows[s.cursor];
+  if (!r?.url || (skipAdded && s.done.has(r.i))) r = nextCandidate(s.cursor);
+  if (!r) return;
   window.open(r.url, "_blank", "noopener");
-  const v = visible();
-  const after = v.slice(v.findIndex((x) => x.i === r.i) + 1).find((x) => !s.done.has(x.i));
   setDone(r.i, true);
-  if (after) moveTo(after.i);
+  moveTo(nextCandidate(r.i)?.i ?? r.i);
 }
 
 document.addEventListener("keydown", (e) => {
   const target = e.target instanceof Element ? e.target : document.body;
-  if (e.metaKey || e.ctrlKey || e.altKey || target.closest("input, select")) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || target.closest("input, select") || $("result").hidden) return;
   const k = e.key.toLowerCase();
   // Enter on a focused button/link should do that control's own action.
   if (k === "enter" && target.closest("button, a")) return;
   if (k === "j" || k === "arrowdown") { e.preventDefault(); step(1); }
   else if (k === "k" || k === "arrowup") { e.preventDefault(); step(-1); }
-  else if (k === "enter") { e.preventDefault(); openCurrent(); }
-  else if (k === "x" && s.cursor !== -1) setDone(s.cursor, !s.done.has(s.cursor));
+  else if (k === "enter") { e.preventDefault(); openCurrent(false); }
+  else if (k === "x" && s.rows[s.cursor]) setDone(s.cursor, !s.done.has(s.cursor));
 });
+
+$("next").addEventListener("click", () => openCurrent(true));
 
 document.querySelectorAll(".filters button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll(".filters button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
@@ -320,26 +473,37 @@ document.querySelectorAll(".filters button").forEach((b) => b.addEventListener("
 }));
 
 function showError(message) {
-  $("hint").className = "error";
-  $("hint").textContent = message;
+  const el = $("hero").hidden ? $("note") : $("hint");
+  el.classList.add("error");
+  el.textContent = message;
 }
 
 function handle(msg) {
   if (msg.type === "meta") {
-    Object.assign(s, { id: msg.id, total: msg.total, rows: [], cursor: -1 });
+    Object.assign(s, { id: msg.id, total: msg.total, sps: msg.secondsPerSong, cursor: -1 });
     s.done = loadDone();
+    const [kicker, from] = SOURCE[msg.source] ?? ["Playlist", "From"];
+    $("kicker").textContent = kicker;
+    $("from").textContent = from;
     $("title").textContent = msg.title;
-    $("total").textContent = msg.total;
-    $("list").replaceChildren();
+    setArt($("cover"), msg.cover);
+    $("note").className = "note";
+    $("note").textContent = msg.note ?? "";
+    $("of").textContent = `of ${msg.total} added`;
+    s.rows = msg.tracks.map(buildRow);
+    $("list").replaceChildren(...s.rows.map((r) => r.el));
+    $("slot").append($("form"));
+    $("hero").hidden = true;
     $("result").hidden = false;
     $("keys").hidden = false;
-    if (msg.note) $("hint").textContent = msg.note;
-    setStatus(false);
+    markMatching(0);
+    setStatus("running");
   } else if (msg.type === "track") {
-    addRow(msg);
-    setStatus(false);
+    fillRow(msg);
+    setStatus("running");
   } else if (msg.type === "done") {
-    setStatus(true);
+    markMatching(-1);
+    setStatus("done");
   } else if (msg.type === "error") {
     showError(msg.message);
   }
@@ -354,14 +518,13 @@ $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (s.ctrl) { s.ctrl.abort(); return; }
   s.ctrl = new AbortController();
-  $("hint").className = "hint";
-  $("hint").textContent = "Reading playlist…";
+  for (const el of [$("hint"), $("note")]) el.classList.remove("error");
+  if (!$("hero").hidden) $("hint").textContent = "Reading playlist…";
   setRunning(true);
   try {
     const q = new URLSearchParams({ url: $("url").value.trim(), country: $("country").value });
     const res = await fetch(`/api/convert?${q}`, { signal: s.ctrl.signal });
     if (!res.ok || !res.body) throw new Error(`Server returned ${res.status}.`);
-    $("hint").textContent = "Open a song with ↵, or click Open. Progress is saved for this playlist.";
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buf = "";
     for (;;) {
@@ -373,8 +536,12 @@ $("form").addEventListener("submit", async (e) => {
       for (const line of lines) if (line) handle(JSON.parse(line));
     }
   } catch (err) {
-    if (err.name === "AbortError") $("status").textContent += " · stopped";
-    else showError(err.message);
+    if (err.name !== "AbortError") showError(err.message);
+    else if (s.rows.length) {
+      document.querySelector(".row.is-matching .dst .t")?.replaceChildren("Waiting");
+      markMatching(-1);
+      setStatus("stopped");
+    }
   } finally {
     s.ctrl = null;
     setRunning(false);
