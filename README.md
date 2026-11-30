@@ -75,8 +75,8 @@ npm run build       # match.ts → public/match.js
 | --- | --- |
 | `match.ts` | Apple Music search, pacing and matching. Runs in the browser and Node, so no Node-only imports |
 | `playlist.ts` | YouTube and Spotify playlist readers (server only) |
-| `api/playlist.ts` | `GET /api/playlist?url=…` → playlist JSON. A Vercel function, also used by `server.ts` |
-| `server.ts` | Local server: `public/` plus the API |
+| `api/playlist.ts` | `GET /api/playlist?url=…` → playlist JSON. A Vercel function, also used by `dev.ts` |
+| `dev.ts` | Local server: `public/` plus the API, standing in for Vercel |
 | `public/index.html` | The whole web UI, no framework |
 | `cli.ts` | Command-line version |
 | `index.test.ts` | Tests for link parsing, matching, dedupe and the API |

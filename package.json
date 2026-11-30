@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "start": "npm run build && node server.ts",
+    "start": "npm run build && node dev.ts",
     "cli": "node cli.ts",
     "test": "node --test",
     "typecheck": "tsc && tsc -p tsconfig.build.json --noEmit"
@@ -12,5 +12,8 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=24.2"
   }
 }
