@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "allowImportingTsExtensions": false,
+    "outDir": "public",
+    "lib": ["esnext", "dom"],
+    "types": []
+  },
+  "include": ["match.ts"]
+}

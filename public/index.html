@@ -253,7 +253,7 @@
 <header class="toolbar">
   <span class="mark"><i aria-hidden="true"></i>Replica</span>
   <div class="slot" id="slot"></div>
-  <span class="tag">Runs locally · no sign-in</span>
+  <span class="tag">Runs in your browser · no sign-in</span>
 </header>
 
 <section class="hero" id="hero">
@@ -327,17 +327,22 @@
 </template>
 
 <script type="module">
+import { GAP_MS, convert } from "./match.js";
+
 const $ = (id) => document.getElementById(id);
 const LABEL = { match: "Matched", check: "Check this match", search: "Not found" };
 const SOURCE = { youtube: ["YouTube playlist", "From YouTube"], spotify: ["Spotify playlist", "From Spotify"] };
+const SPS = GAP_MS / 1000;
 
-const s = { id: "", total: 0, sps: 4.5, rows: [], done: new Set(), cursor: -1, ctrl: null };
+const s = { id: "", total: 0, rows: [], done: new Set(), cursor: -1, ctrl: null };
 
 const region = navigator.language.split("-")[1]?.toLowerCase();
 if (region && [...$("country").options].some((o) => o.value === region)) $("country").value = region;
 
 const saveDone = () => localStorage.setItem(`done:${s.id}`, JSON.stringify([...s.done]));
 const loadDone = () => new Set(JSON.parse(localStorage.getItem(`done:${s.id}`) ?? "[]"));
+// Keyed by song rather than position so a reordered or edited playlist never shows another song's match.
+const songKey = (t) => `${t.title}\n${t.artist}`;
 
 function setArt(box, url) {
   const img = box.querySelector("img");
@@ -359,7 +364,7 @@ function counts() {
 function setStatus(state) {
   const { found, review, missing } = counts();
   if (state === "running") {
-    const mins = Math.max(1, Math.ceil(((s.total - found) * s.sps) / 60));
+    const mins = Math.max(1, Math.ceil(((s.total - found) * SPS) / 60));
     $("status").textContent = `Matching ${found} of ${s.total} · about ${mins} min left`;
     return;
   }
@@ -415,7 +420,6 @@ function fillRow(m) {
   const a = el.querySelector(".open");
   a.href = m.url;
   a.textContent = m.match ? "Open" : "Search";
-  markMatching(m.i + 1);
 }
 
 const visible = () => s.rows.filter((r) => r.el.offsetParent !== null);
@@ -478,35 +482,49 @@ function showError(message) {
   el.textContent = message;
 }
 
-function handle(msg) {
-  if (msg.type === "meta") {
-    Object.assign(s, { id: msg.id, total: msg.total, sps: msg.secondsPerSong, cursor: -1 });
-    s.done = loadDone();
-    const [kicker, from] = SOURCE[msg.source] ?? ["Playlist", "From"];
-    $("kicker").textContent = kicker;
-    $("from").textContent = from;
-    $("title").textContent = msg.title;
-    setArt($("cover"), msg.cover);
-    $("note").className = "note";
-    $("note").textContent = msg.note ?? "";
-    $("of").textContent = `of ${msg.total} added`;
-    s.rows = msg.tracks.map(buildRow);
-    $("list").replaceChildren(...s.rows.map((r) => r.el));
-    $("slot").append($("form"));
-    $("hero").hidden = true;
-    $("result").hidden = false;
-    $("keys").hidden = false;
-    markMatching(0);
+function showPlaylist(p) {
+  Object.assign(s, { id: p.id, total: p.tracks.length, cursor: -1 });
+  s.done = loadDone();
+  const [kicker, from] = SOURCE[p.source] ?? ["Playlist", "From"];
+  $("kicker").textContent = kicker;
+  $("from").textContent = from;
+  $("title").textContent = p.title;
+  setArt($("cover"), p.cover);
+  $("note").className = "note";
+  $("note").textContent = p.note ?? "";
+  $("of").textContent = `of ${s.total} added`;
+  s.rows = p.tracks.map(buildRow);
+  $("list").replaceChildren(...s.rows.map((r) => r.el));
+  $("slot").append($("form"));
+  $("hero").hidden = true;
+  $("result").hidden = false;
+  $("keys").hidden = false;
+}
+
+async function matchAll(tracks, country, signal) {
+  const key = `matches:${s.id}:${country}`;
+  const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
+  tracks.forEach((t, i) => { if (saved[songKey(t)]) fillRow({ i, ...saved[songKey(t)] }); });
+  for (const [i, t] of tracks.entries()) {
+    if (s.rows[i].status) continue;
+    markMatching(i);
     setStatus("running");
-  } else if (msg.type === "track") {
-    fillRow(msg);
-    setStatus("running");
-  } else if (msg.type === "done") {
-    markMatching(-1);
-    setStatus("done");
-  } else if (msg.type === "error") {
-    showError(msg.message);
+    const { status, url, match, error } = await convert(t, country, signal);
+    if (!error) {
+      saved[songKey(t)] = { status, url, match };
+      localStorage.setItem(key, JSON.stringify(saved));
+    }
+    fillRow({ i, status, url, match });
   }
+  markMatching(-1);
+  setStatus("done");
+}
+
+async function readPlaylist(link, signal) {
+  const res = await fetch(`/api/playlist?${new URLSearchParams({ url: link })}`, { signal });
+  const body = res.headers.get("content-type")?.includes("json") ? await res.json() : {};
+  if (!res.ok || !body.tracks) throw new Error(body.error ?? `Server returned ${res.status}.`);
+  return body;
 }
 
 function setRunning(on) {
@@ -522,19 +540,10 @@ $("form").addEventListener("submit", async (e) => {
   if (!$("hero").hidden) $("hint").textContent = "Reading playlist…";
   setRunning(true);
   try {
-    const q = new URLSearchParams({ url: $("url").value.trim(), country: $("country").value });
-    const res = await fetch(`/api/convert?${q}`, { signal: s.ctrl.signal });
-    if (!res.ok || !res.body) throw new Error(`Server returned ${res.status}.`);
-    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-    let buf = "";
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += value;
-      const lines = buf.split("\n");
-      buf = lines.pop();
-      for (const line of lines) if (line) handle(JSON.parse(line));
-    }
+    const { signal } = s.ctrl;
+    const playlist = await readPlaylist($("url").value.trim(), signal);
+    showPlaylist(playlist);
+    await matchAll(playlist.tracks, $("country").value, signal);
   } catch (err) {
     if (err.name !== "AbortError") showError(err.message);
     else if (s.rows.length) {

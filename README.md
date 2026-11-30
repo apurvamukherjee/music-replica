@@ -9,12 +9,12 @@ Works with:
 
 ## Setup
 
-Requires Node.js 24.2 or newer (developed on 26). Node runs the TypeScript files directly, so there's no build step.
+Requires Node.js 24.2 or newer (developed on 26). Node runs the TypeScript files directly; the only build step compiles `match.ts` to `public/match.js` for the browser, and `npm start` runs it for you.
 
 ```sh
 git clone https://github.com/apurvamukherjee/music-replica.git
 cd music-replica
-npm install   # dev tools only (typecheck); the app has no runtime dependencies
+npm install   # dev tools only (TypeScript); the app has no runtime dependencies
 ```
 
 ## Usage
@@ -25,7 +25,7 @@ npm install   # dev tools only (typecheck); the app has no runtime dependencies
 npm start
 ```
 
-Open http://localhost:4170, paste a playlist link, pick your Apple Music country and press **Convert**. The playlist's songs are listed on the left straight away; the Apple Music match (artwork, album, year) fills in on the right as each one is found.
+Open http://localhost:4170, paste a playlist link, pick your Apple Music country and press **Convert**. The server only reads the playlist. Your browser then searches Apple Music itself, so each visitor uses their own Apple rate limit. The playlist's songs are listed on the left straight away; the Apple Music match (artwork, album, year) fills in on the right as each one is found.
 
 The square between the two columns shows each song's status:
 
@@ -43,7 +43,7 @@ Keyboard:
 | J / K or ↓ / ↑ | Move |
 | X | Toggle added |
 
-**Open next** does the same as ↵ for the next song you haven't added. Your added songs are saved in the browser for each playlist, so you can close the tab and pick up later. Use **To add** to see what's left and **To review** to check uncertain matches.
+**Open next** does the same as ↵ for the next song you haven't added. Matches and added songs are saved in the browser for each playlist (matches per country too), so reopening a playlist shows them instantly and only new songs are searched. Use **To add** to see what's left and **To review** to check uncertain matches.
 
 To use a different port: `PORT=8080 npm start`.
 
@@ -67,12 +67,16 @@ Prints each song with ✓ (match), ? (check) or ✗ (search link) and its Apple 
 
 ```sh
 npm test            # unit tests (node:test)
-npm run typecheck   # tsc, strict
+npm run typecheck   # tsc, strict (Node code, plus match.ts against browser types)
+npm run build       # match.ts → public/match.js
 ```
 
 | File | What it holds |
 | --- | --- |
-| `index.ts` | Playlist readers, Apple Music search and matching, CLI |
-| `server.ts` | Local HTTP server; streams results to the page as NDJSON |
-| `index.html` | The whole web UI, no framework |
-| `index.test.ts` | Tests for link parsing, matching and dedupe |
+| `match.ts` | Apple Music search, pacing and matching. Runs in the browser and Node, so no Node-only imports |
+| `playlist.ts` | YouTube and Spotify playlist readers (server only) |
+| `api/playlist.ts` | `GET /api/playlist?url=…` → playlist JSON. A Vercel function, also used by `server.ts` |
+| `server.ts` | Local server: `public/` plus the API |
+| `public/index.html` | The whole web UI, no framework |
+| `cli.ts` | Command-line version |
+| `index.test.ts` | Tests for link parsing, matching, dedupe and the API |

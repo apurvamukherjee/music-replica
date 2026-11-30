@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dedupe, parsePlaylist, pickBest, songTitle, type Song } from "./index.ts";
+import { pickBest, songTitle, type Song } from "./match.ts";
+import { dedupe, parsePlaylist } from "./playlist.ts";
+import { GET } from "./api/playlist.ts";
 
 const song = (name: string, artist: string): Song => ({ name, artist, url: `${name}|${artist}` });
 
@@ -44,4 +46,10 @@ test("parsePlaylist recognises YouTube and Spotify links", () => {
   assert.deepEqual(parsePlaylist("https://open.spotify.com/intl-de/playlist/37i9dQ"), { source: "spotify", id: "37i9dQ" });
   assert.deepEqual(parsePlaylist("spotify:playlist:37i9dQ"), { source: "spotify", id: "37i9dQ" });
   assert.throws(() => parsePlaylist("https://music.youtube.com/watch?v=x"));
+});
+
+test("api rejects a bad link with a readable error", async () => {
+  const res = await GET(new Request("http://localhost/api/playlist?url=not%20a%20link"));
+  assert.equal(res.status, 400);
+  assert.deepEqual(await res.json(), { error: "That isn't a YouTube or Spotify playlist link." });
 });
