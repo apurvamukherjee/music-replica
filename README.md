@@ -2,6 +2,8 @@
 
 Turn a public YouTube or Spotify playlist into a list of Apple Music links, one per song. No sign-in anywhere: open each link and add the song to your library yourself.
 
+**Live:** https://music-replica.vercel.app
+
 Works with:
 
 - YouTube and YouTube Music playlists (`youtube.com/playlist?list=…`, `watch?v=…&list=…`, `youtu.be/…?list=…`, `music.youtube.com/playlist?list=…`)
@@ -62,6 +64,14 @@ Prints each song with ✓ (match), ? (check) or ✗ (search link) and its Apple 
 - **Public playlists only.** Private and unlisted playlists can't be read without signing in.
 - **Matching** compares titles and artists as text. Versions (live, remix, "TINI Version") can match the original recording, so check anything that matters.
 - Exact duplicate songs in a playlist are skipped.
+
+## Deploy
+
+Hosted on Vercel. Every push to `main` deploys to production, and other branches get preview URLs. To deploy by hand: `vercel deploy --prod`.
+
+- `public/` is served as static files. `npm run build` compiles `match.ts` into it as `public/match.js`.
+- `api/playlist.ts` is the only server function. It reads the playlist and returns JSON. Apple Music matching runs in each visitor's browser, so every visitor gets their own Apple rate limit.
+- `vercel.json` sets the framework preset to Other, so Vercel doesn't try to run `dev.ts` as a server.
 
 ## Development
 
