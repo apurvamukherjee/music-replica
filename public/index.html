@@ -515,6 +515,23 @@
     }
   }
 
+  /* Preview playback: one shared audio element; the playing song's art shows pause and a progress bar. */
+  .play {
+    position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: 0; border: 0;
+    background: rgb(0 0 0 / 0.38); color: #fff; opacity: 0; transition: opacity 0.2s;
+  }
+  .play svg { width: 18px; height: 18px; fill: currentColor; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.4)); }
+  .play .pause, .is-playing .play .tri { display: none; }
+  .is-playing .play .pause { display: inline; }
+  .row:not([data-preview]) .play, .player:not([data-preview]) .play { display: none; }
+  .row:hover .play, .player:hover .play, .play:focus-visible, .is-playing .play { opacity: 1; }
+  @media (hover: none) { .play { opacity: 1; background: rgb(0 0 0 / 0.2); } }
+  .row.is-playing .dst .art::after, .player.is-playing .art::after {
+    content: ""; position: absolute; left: 0; bottom: 0; z-index: 2; height: 3px;
+    width: calc(var(--p, 0) * 100%); background: var(--red); transition: width 0.25s linear;
+  }
+  .row.is-playing .dst .t { color: var(--red); }
+
   @keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
   @keyframes rowIn { from { opacity: 0; transform: translateY(10px); } }
   @keyframes coverIn { from { opacity: 0; transform: scale(0.9) translateY(12px); } }
@@ -682,7 +699,7 @@
 </main>
 
 <aside class="player" id="player" aria-label="Current song" hidden>
-  <div class="art" id="pArt"><img alt=""></div>
+  <div class="art" id="pArt"><img alt=""><button class="play" type="button" aria-label="Play preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tri" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z"/><path class="pause" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg></button></div>
   <div class="txt">
     <span class="line"><span class="t" id="pTitle"></span><span class="badge">Check</span></span>
     <span class="a" id="pSub"></span>
@@ -712,7 +729,7 @@
     </div>
     <div class="link" aria-hidden="true"><i></i></div>
     <div class="cell dst">
-      <div class="art"><img alt="" loading="lazy"></div>
+      <div class="art"><img alt="" loading="lazy"><button class="play" type="button" aria-label="Play preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tri" d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4A.8.8 0 0 0 8 5.6z"/><path class="pause" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg></button></div>
       <div class="txt"><span class="line"><span class="t"></span><span class="badge">Check</span></span><span class="a"></span></div>
     </div>
     <div class="act">
@@ -762,6 +779,43 @@ const saveDone = () => localStorage.setItem(`done:${s.id}`, JSON.stringify([...s
 const loadDone = () => new Set(JSON.parse(localStorage.getItem(`done:${s.id}`) ?? "[]"));
 // Keyed by song rather than position so a reordered or edited playlist never shows another song's match.
 const songKey = (t) => `${t.title}\n${t.artist}`;
+
+const audio = new Audio();
+audio.preload = "none";
+let playing = -1;
+
+function markPlaying() {
+  const on = !audio.paused;
+  document.querySelectorAll("#list .row.is-playing").forEach((el) => el.classList.remove("is-playing"));
+  if (on) s.rows[playing]?.el.classList.add("is-playing");
+  $("player").classList.toggle("is-playing", on && playing === s.cursor);
+  for (const b of document.querySelectorAll(".play")) b.setAttribute("aria-label", "Play preview");
+  if (on) for (const el of [s.rows[playing]?.el, playing === s.cursor ? $("player") : null]) el?.querySelector(".play").setAttribute("aria-label", "Pause preview");
+}
+audio.addEventListener("play", markPlaying);
+audio.addEventListener("pause", markPlaying);
+audio.addEventListener("timeupdate", () => {
+  const p = audio.duration ? audio.currentTime / audio.duration : 0;
+  for (const el of [s.rows[playing]?.el, $("player")]) el?.style.setProperty("--p", p);
+});
+
+function togglePreview(i) {
+  const url = s.rows[i]?.match?.preview;
+  if (!url) return;
+  if (playing === i && !audio.paused) {
+    audio.pause();
+    return;
+  }
+  if (playing !== i) {
+    audio.src = url;
+    playing = i;
+  }
+  audio.play().catch((err) => {
+    if (err.name === "AbortError") return;
+    $("note").classList.add("error");
+    $("note").textContent = `Couldn't play that preview (${err.message}).`;
+  });
+}
 
 function setArt(box, url) {
   const img = box.querySelector("img");
@@ -842,6 +896,8 @@ function updatePlayer() {
     : r.status === "search" ? "Not found · Open searches Apple Music"
     : r.el.classList.contains("is-matching") ? "Matching on Apple Music…" : "Waiting for a match";
   $("player").dataset.status = r?.status ?? "";
+  $("player").toggleAttribute("data-preview", !!r?.match?.preview);
+  $("player").classList.toggle("is-playing", !audio.paused && playing === s.cursor);
   $("pAdd").disabled = !r?.status;
   setPressed($("pAdd"), !!r && s.done.has(r.i));
   if (s.shown !== s.cursor) {
@@ -871,6 +927,7 @@ function buildRow(t, i) {
   el.querySelector(".sr").textContent = "Waiting for a match";
   el.querySelector(".add").addEventListener("click", () => setDone(i, !s.done.has(i)));
   el.querySelector(".open").addEventListener("click", () => { setDone(i, true); moveTo(i); });
+  el.querySelector(".play").addEventListener("click", () => { moveTo(i); togglePreview(i); });
   el.addEventListener("click", (e) => { if (!e.target.closest("button, a")) moveTo(i); });
   el.classList.toggle("done", s.done.has(i));
   setPressed(el.querySelector(".add"), s.done.has(i));
@@ -892,6 +949,7 @@ function fillRow({ i, status, url, match }) {
   Object.assign(r, { status, url, match });
   const { el } = r;
   el.dataset.status = status;
+  el.toggleAttribute("data-preview", !!match?.preview);
   el.querySelector(".sr").textContent = LABEL[status];
   el.querySelector(".link").title = LABEL[status];
   const dst = el.querySelector(".dst");
@@ -946,15 +1004,17 @@ document.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || target.closest("input, select") || $("result").hidden) return;
   const k = e.key.toLowerCase();
   // Enter on a focused button/link should do that control's own action.
-  if (k === "enter" && target.closest("button, a")) return;
+  if ((k === "enter" || k === " ") && target.closest("button, a")) return;
   if (k === "j" || k === "arrowdown") { e.preventDefault(); step(1); }
   else if (k === "k" || k === "arrowup") { e.preventDefault(); step(-1); }
   else if (k === "enter") { e.preventDefault(); openCurrent(false); }
   else if (k === "x" && s.rows[s.cursor]?.status) setDone(s.cursor, !s.done.has(s.cursor));
+  else if (k === " " || k === "p") { e.preventDefault(); togglePreview(s.cursor); }
 });
 
 $("next").addEventListener("click", () => openCurrent(true));
 $("pOpen").addEventListener("click", () => openCurrent(false));
+$("pArt").querySelector(".play").addEventListener("click", () => togglePreview(s.cursor));
 $("pPrev").addEventListener("click", () => step(-1));
 $("pNext").addEventListener("click", () => step(1));
 $("pAdd").addEventListener("click", () => setDone(s.cursor, !s.done.has(s.cursor)));
@@ -972,6 +1032,8 @@ function showError(message) {
 }
 
 function showPlaylist(p) {
+  audio.pause();
+  playing = -1;
   Object.assign(s, { id: p.id, title: p.title, cover: p.cover ?? "", total: p.tracks.length, cursor: -1, shown: null });
   s.done = loadDone();
   const [kicker, from] = SOURCE[p.source] ?? ["Playlist", "From"];
@@ -994,7 +1056,9 @@ function showPlaylist(p) {
 async function matchAll(tracks, country, signal) {
   const key = `matches:${s.id}:${country}`;
   const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
-  tracks.forEach((t, i) => { if (saved[songKey(t)]) fillRow({ i, ...saved[songKey(t)] }); });
+  // Matches saved before previews existed lack the field, so search those once more to get one.
+  const usable = (m) => m && (m.status === "search" || "preview" in (m.match ?? {}));
+  tracks.forEach((t, i) => { if (usable(saved[songKey(t)])) fillRow({ i, ...saved[songKey(t)] }); });
   for (const [i, t] of tracks.entries()) {
     if (s.rows[i].status) continue;
     markMatching(i);

@@ -37,6 +37,7 @@ Paste a link, watch every song get matched, then add each one with a click. No s
 - **Honest matches.** Each song is marked as matched, worth checking, or not found (with a ready-made Apple Music search).
 - **Built to get through a long list.** A mini player and keyboard shortcuts open each song, mark it added and move on. Progress and matches are saved, so reopening a playlist is instant.
 - **Feels like Apple Music.** Artwork-tinted ambient background that follows the selected song, now-playing bars on the song being matched, a scrubber with a live countdown.
+- **Preview before you add.** Play any match's 30-second Apple Music preview right in the list or from the mini player, so you know it's the right recording.
 - **Light and dark.** Follows your system setting, or pick one with the toolbar button; the choice is remembered.
 - **Works on any screen**, from a 360px phone to a 4K monitor, and respects reduced motion.
 - **Zero runtime dependencies.** Strict TypeScript, Node's built-in test runner, one HTML file for the UI.
@@ -89,6 +90,7 @@ Keyboard:
 | ↵ | Open the highlighted song in Apple Music, mark it added, move to the next |
 | J / K or ↓ / ↑ | Move |
 | X | Toggle added |
+| Space / P | Play or pause the highlighted song's 30-second Apple Music preview |
 
 **Open next** does the same as ↵ for the next song you haven't added. The mini player at the bottom has the same controls for touch screens. Matches and added songs are saved in the browser for each playlist (matches per country too), so reopening a playlist shows them instantly and only new songs are searched. Use **To add** to see what's left and **To review** to check uncertain matches.
 

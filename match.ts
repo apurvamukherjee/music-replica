@@ -2,7 +2,8 @@
 // so nothing Node-only may be imported here. Compiled to public/match.js by `npm run build`.
 
 export type Track = { title: string; artist: string; art?: string };
-export type Song = { name: string; artist: string; url: string; album?: string; year?: string; art?: string };
+// preview is "" when Apple has none; absent only in matches saved before previews existed.
+export type Song = { name: string; artist: string; url: string; album?: string; year?: string; art?: string; preview?: string };
 export type Status = "match" | "check" | "search";
 // `error` marks a search-link fallback caused by Apple refusing, not a real miss, so callers shouldn't cache it.
 export type Result = Track & { status: Status; url: string; match?: Song; error?: string };
@@ -39,6 +40,7 @@ function toSong(r: unknown): Song[] {
     year: str(dig(r, "releaseDate")).slice(0, 4) || undefined,
     // artworkUrl100 sizes are set in the path; 160px covers 2x displays at 80px.
     art: str(dig(r, "artworkUrl100")).replace(/\/100x100bb\./, "/160x160bb.") || undefined,
+    preview: str(dig(r, "previewUrl")),
   }];
 }
 
