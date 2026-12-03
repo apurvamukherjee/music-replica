@@ -22,6 +22,11 @@ Paste a link, watch every song get matched, then add each one with a click. No s
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/landing-light.png" alt="The landing page in light mode" width="49%">
+  <img src="docs/screenshots/app-light.png" alt="The song list in light mode" width="49%">
+</p>
+
+<p align="center">
   <img src="docs/screenshots/phone.png" alt="The landing page and the song list on a phone" width="520">
 </p>
 
@@ -32,6 +37,7 @@ Paste a link, watch every song get matched, then add each one with a click. No s
 - **Honest matches.** Each song is marked as matched, worth checking, or not found (with a ready-made Apple Music search).
 - **Built to get through a long list.** A mini player and keyboard shortcuts open each song, mark it added and move on. Progress and matches are saved, so reopening a playlist is instant.
 - **Feels like Apple Music.** Artwork-tinted ambient background that follows the selected song, now-playing bars on the song being matched, a scrubber with a live countdown.
+- **Light and dark.** Follows your system setting, or pick one with the toolbar button; the choice is remembered.
 - **Works on any screen**, from a 360px phone to a 4K monitor, and respects reduced motion.
 - **Zero runtime dependencies.** Strict TypeScript, Node's built-in test runner, one HTML file for the UI.
 
