@@ -67,7 +67,7 @@
   .art-layer:not([style]) i:nth-child(3) { background: radial-gradient(closest-side, #ff7a45, rgb(255 122 69 / 0)); }
   .ambient::after {
     content: ""; position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgb(12 12 16 / 0.18), rgb(12 12 16 / 0.6) 46%, rgb(12 12 16 / 0.8));
+    background: linear-gradient(180deg, rgb(12 12 16 / 0.3), rgb(12 12 16 / 0.62) 46%, rgb(12 12 16 / 0.8));
   }
   @keyframes orbit { to { transform: rotate(360deg); } }
 
@@ -180,6 +180,41 @@
     15%, 85% { opacity: 1; }
     to { left: calc(100% - 5px); opacity: 0; }
   }
+
+  /* Landing: scroll reveals, a live demo of the list, how it works. */
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); transition-delay: var(--d, 0s); }
+  .reveal.in { opacity: 1; transform: none; }
+  .demo {
+    max-width: 840px; margin: 72px auto 0; padding: 8px 12px 12px; text-align: left;
+    border-radius: 22px; background: rgb(22 22 27 / 0.55);
+    backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.14), 0 60px 120px -30px rgb(0 0 0 / 0.85);
+  }
+  .demo.reveal { transform: perspective(1400px) rotateX(16deg) translateY(48px) scale(0.96); transform-origin: 50% 0; transition-duration: 1.2s; }
+  .demo.reveal.in { transform: perspective(1400px); }
+  .demo-bar { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 6px; font: 500 12px var(--rounded); color: var(--text-3); }
+  .demo-bar i { width: 10px; height: 10px; border-radius: 50%; background: rgb(255 255 255 / 0.14); }
+  .demo-bar span { margin-left: auto; }
+  .demo ol { margin: 0; padding: 0; }
+  .demo .row { min-height: 64px; }
+  .demo .row:last-child::after { display: none; }
+  .demo .art::before { display: none; }
+  .steps { max-width: 1000px; margin: 128px auto 0; text-align: left; }
+  .steps h2 { margin: 0 0 28px; font: 800 clamp(30px, 4vw, 46px)/1.05 var(--display); letter-spacing: -0.035em; text-align: center; }
+  .steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .steps li {
+    padding: 26px 24px; border-radius: 20px; background: rgb(255 255 255 / 0.045); box-shadow: inset 0 0 0 0.5px var(--hair);
+    transition: opacity 0.9s var(--ease) var(--d, 0s), transform 0.9s var(--ease) var(--d, 0s), background-color 0.3s;
+  }
+  .step-n {
+    display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 20px; border-radius: 50%;
+    background: var(--red); color: #fff; font: 700 16px var(--rounded); box-shadow: 0 8px 20px -6px rgb(250 45 72 / 0.75);
+  }
+  .steps h3 { margin: 0 0 6px; font: 700 19px var(--display); letter-spacing: -0.015em; }
+  .steps p { margin: 0; font-size: 14px; color: var(--text-2); text-wrap: pretty; }
+  @media (hover: hover) { .steps li.in:hover { transform: translateY(-4px); background: rgb(255 255 255 / 0.07); } }
+  .foot { margin: 96px 0 0; font-size: 12.5px; color: var(--text-3); }
+  .foot a { color: var(--text-2); text-decoration: none; border-bottom: 0.5px solid var(--text-3); }
 
   /* Playlist header */
   .wrap {
@@ -413,6 +448,11 @@
     .wire i { left: -2px; animation-name: travel-y; }
     @keyframes travel-y { from { top: 0; opacity: 0; } 15%, 85% { opacity: 1; } to { top: calc(100% - 5px); opacity: 0; } }
 
+    .demo { margin-top: 48px; padding: 6px 6px 8px; border-radius: 18px; }
+    .steps { margin-top: 80px; }
+    .steps ol { grid-template-columns: minmax(0, 1fr); }
+    .foot { margin-top: 64px; }
+
     .phead { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding-top: 24px; }
     .cover.art { width: min(64vw, 280px); }
     .pinfo { width: 100%; }
@@ -491,6 +531,22 @@
     <span class="wire"><i></i><i></i><i></i></span>
     <span class="chip dest">Apple Music</span>
   </div>
+
+  <div class="demo reveal" aria-hidden="true" inert>
+    <div class="demo-bar"><i></i><i></i><i></i><span>Late night drive · 4 songs</span></div>
+    <ol id="demo"></ol>
+  </div>
+
+  <section class="steps" aria-labelledby="how">
+    <h2 class="reveal" id="how">How it works</h2>
+    <ol>
+      <li class="reveal"><span class="step-n">1</span><h3>Paste a link</h3><p>Any public YouTube, YouTube Music or Spotify playlist. You don't need to sign in anywhere.</p></li>
+      <li class="reveal" style="--d: 0.1s"><span class="step-n">2</span><h3>Watch it match</h3><p>Your browser searches Apple Music for every song and flags any match you should check.</p></li>
+      <li class="reveal" style="--d: 0.2s"><span class="step-n">3</span><h3>Add with one click</h3><p>Open each song in Apple Music and add it. Progress is saved, so you can stop and pick up later.</p></li>
+    </ol>
+  </section>
+
+  <footer class="foot">No account, no tracking, no dependencies · <a href="https://github.com/apurvamukherjee/music-replica">Source on GitHub</a></footer>
 </section>
 
 <main class="wrap" id="result" hidden>
@@ -696,7 +752,7 @@ function buildRow(t, i) {
 }
 
 function markMatching(i) {
-  document.querySelector(".row.is-matching")?.classList.remove("is-matching");
+  document.querySelector("#list .row.is-matching")?.classList.remove("is-matching");
   const r = s.rows[i];
   if (!r) return;
   r.el.classList.add("is-matching");
@@ -860,7 +916,7 @@ $("form").addEventListener("submit", async (e) => {
   } catch (err) {
     if (err.name !== "AbortError") showError(err.message);
     else if (s.rows.length) {
-      document.querySelector(".row.is-matching .sr")?.replaceChildren("Waiting for a match");
+      document.querySelector("#list .row.is-matching .sr")?.replaceChildren("Waiting for a match");
       markMatching(-1);
       setStatus("stopped");
       updatePlayer();
@@ -871,6 +927,69 @@ $("form").addEventListener("submit", async (e) => {
     setRunning(false);
   }
 });
+
+const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add("in");
+  io.unobserve(e.target);
+}), { threshold: 0.15 });
+document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+
+// Landing demo: real list rows, made-up songs, looping through matching.
+const DEMO = [
+  ["Midnight Drive", "Neon Avenue", "Afterglow", "#ff5f6d", "#ffc371", "match"],
+  ["Paper Planes Over Paris", "Lena Marlowe", "Postcards", "#5f72ff", "#9a4dff", "match"],
+  ["Golden Hour (Live)", "The Slow Tides", "Golden Hour", "#11998e", "#38ef7d", "check"],
+  ["Static Hearts", "Kiko Vale", "Static Hearts - Single", "#fc466b", "#3f5efb", "match"],
+];
+const gradient = (a, b) => `linear-gradient(135deg, ${a}, ${b})`;
+const demoRows = DEMO.map(([title, artist, , a, b], i) => {
+  const el = $("row").content.firstElementChild.cloneNode(true);
+  el.style.setProperty("--i", i);
+  el.querySelector(".n b").textContent = i + 1;
+  el.querySelector(".src .art").style.background = gradient(a, b);
+  el.querySelector(".src .t").textContent = title;
+  el.querySelector(".src .a").textContent = artist;
+  return el;
+});
+$("demo").replaceChildren(...demoRows);
+
+function fillDemo(i) {
+  const [title, artist, album, a, b, status] = DEMO[i];
+  const el = demoRows[i];
+  el.classList.remove("is-matching");
+  el.dataset.status = status;
+  el.querySelector(".dst .art").style.background = gradient(a, b);
+  el.querySelector(".dst .t").textContent = title.replace(" (Live)", "");
+  el.querySelector(".dst .a").textContent = `${artist} · ${album} · 2025`;
+}
+
+function resetDemo() {
+  for (const el of demoRows) {
+    delete el.dataset.status;
+    el.querySelector(".dst .art").removeAttribute("style");
+    el.querySelector(".dst .t").textContent = "";
+    el.querySelector(".dst .a").textContent = "";
+  }
+}
+
+let demoAt = 0;
+function demoTick() {
+  if ($("hero").hidden) return;
+  if (demoAt === DEMO.length) {
+    resetDemo();
+    demoAt = 0;
+    setTimeout(demoTick, 900);
+    return;
+  }
+  demoRows[demoAt].classList.add("is-matching");
+  setTimeout(() => {
+    fillDemo(demoAt++);
+    setTimeout(demoTick, demoAt === DEMO.length ? 3200 : 350);
+  }, 1500);
+}
+if (reduceMotion.matches) DEMO.forEach((_, i) => fillDemo(i));
+else setTimeout(demoTick, 1400);
 </script>
 </body>
 </html>

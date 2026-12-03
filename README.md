@@ -1,13 +1,52 @@
-# music-replica
+<div align="center">
 
-Turn a public YouTube or Spotify playlist into a list of Apple Music links, one per song. No sign-in anywhere: open each link and add the song to your library yourself.
+<img src="docs/screenshots/demo.gif" alt="Replica matching a playlist: each song shows equalizer bars while it's searched, then its Apple Music match fades in" width="760">
 
-**Live:** https://music-replica.vercel.app
+# Replica
 
-Works with:
+**Bring your YouTube or Spotify playlist to Apple Music.**
+Paste a link, watch every song get matched, then add each one with a click. No sign-in anywhere.
 
-- YouTube and YouTube Music playlists (`youtube.com/playlist?list=…`, `watch?v=…&list=…`, `youtu.be/…?list=…`, `music.youtube.com/playlist?list=…`)
-- Spotify playlists (`open.spotify.com/playlist/…`, `spotify:playlist:…`)
+[**Open the live app →**](https://music-replica.vercel.app)
+
+![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![Runtime dependencies](https://img.shields.io/badge/runtime_dependencies-0-30d158)
+![Node](https://img.shields.io/badge/node-%E2%89%A524.2-5fa04e?logo=node.js&logoColor=white)
+![Hosted on Vercel](https://img.shields.io/badge/hosted_on-Vercel-000?logo=vercel)
+
+</div>
+
+<p align="center">
+  <img src="docs/screenshots/landing.png" alt="Landing page with the link field, a live demo of matching, and a how-it-works section" width="49%">
+  <img src="docs/screenshots/app.png" alt="A 52-song playlist mid-match: source songs on the left, Apple Music matches with artwork on the right, mini player at the bottom" width="49%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/phone.png" alt="The landing page and the song list on a phone" width="520">
+</p>
+
+## Highlights
+
+- **No accounts.** Reads public playlists and searches Apple's free catalog. Nothing to connect, nothing stored on a server.
+- **Matching runs in your browser.** The server reads the playlist once; your browser does the Apple Music searches, so every visitor gets their own rate limit.
+- **Honest matches.** Each song is marked as matched, worth checking, or not found (with a ready-made Apple Music search).
+- **Built to get through a long list.** A mini player and keyboard shortcuts open each song, mark it added and move on. Progress and matches are saved, so reopening a playlist is instant.
+- **Feels like Apple Music.** Artwork-tinted ambient background that follows the selected song, now-playing bars on the song being matched, a scrubber with a live countdown.
+- **Works on any screen**, from a 360px phone to a 4K monitor, and respects reduced motion.
+- **Zero runtime dependencies.** Strict TypeScript, Node's built-in test runner, one HTML file for the UI.
+
+Works with YouTube and YouTube Music playlists (`youtube.com/playlist?list=…`, `watch?v=…&list=…`, `youtu.be/…?list=…`, `music.youtube.com/playlist?list=…`) and Spotify playlists (`open.spotify.com/playlist/…`, `spotify:playlist:…`).
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Playlist link] --> B["/api/playlist<br/>(Vercel function)"]
+  B -->|reads| C[YouTube Music / Spotify]
+  B -->|songs as JSON| D[Your browser]
+  D -->|one search every 4.5s| E[Apple iTunes Search]
+  D -->|saved per playlist| F[(localStorage)]
+```
 
 ## Setup
 
@@ -29,13 +68,13 @@ npm start
 
 Open http://localhost:4170, paste a playlist link, pick your Apple Music country and press **Convert**. The server only reads the playlist. Your browser then searches Apple Music itself, so each visitor uses their own Apple rate limit. The playlist's songs are listed on the left straight away; the Apple Music match (artwork, album, year) fills in on the right as each one is found.
 
-The square between the two columns shows each song's status:
+The dot between the two columns shows each song's status:
 
-| Square | Meaning |
+| Dot | Meaning |
 | --- | --- |
 | Green | Title and artist both matched. |
 | Amber, marked "Check" | Best guess. Make sure it's the right song before adding. |
-| Red outline | Nothing matched. The **Search** button opens an Apple Music search instead. |
+| Empty ring | Nothing matched. The **Search** button opens an Apple Music search instead. |
 
 Keyboard:
 
@@ -45,7 +84,7 @@ Keyboard:
 | J / K or ↓ / ↑ | Move |
 | X | Toggle added |
 
-**Open next** does the same as ↵ for the next song you haven't added. Matches and added songs are saved in the browser for each playlist (matches per country too), so reopening a playlist shows them instantly and only new songs are searched. Use **To add** to see what's left and **To review** to check uncertain matches.
+**Open next** does the same as ↵ for the next song you haven't added. The mini player at the bottom has the same controls for touch screens. Matches and added songs are saved in the browser for each playlist (matches per country too), so reopening a playlist shows them instantly and only new songs are searched. Use **To add** to see what's left and **To review** to check uncertain matches.
 
 To use a different port: `PORT=8080 npm start`.
 
@@ -87,6 +126,7 @@ npm run build       # match.ts → public/match.js
 | `playlist.ts` | YouTube and Spotify playlist readers (server only) |
 | `api/playlist.ts` | `GET /api/playlist?url=…` → playlist JSON. A Vercel function, also used by `dev.ts` |
 | `dev.ts` | Local server: `public/` plus the API, standing in for Vercel |
-| `public/index.html` | The whole web UI, no framework |
+| `public/index.html` | The whole web UI and landing page, no framework |
 | `cli.ts` | Command-line version |
 | `index.test.ts` | Tests for link parsing, matching, dedupe and the API |
+| `docs/screenshots/` | README images and the demo GIF |
